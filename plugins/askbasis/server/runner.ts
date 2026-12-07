@@ -316,7 +316,11 @@ async function answer(
     }
   } catch (err) {
     if (!run.signal.aborted) {
-      Logger.error("Ask Basis could not answer", err as Error);
+      // The reason goes in the message itself so it shows in plain log views.
+      Logger.error(
+        `Ask Basis could not answer (${model}): ${String((err as Error)?.message ?? err).slice(0, 500)}`,
+        err as Error
+      );
       failure =
         "Ask Basis couldn't finish this answer. Please try again in a moment.";
     }
