@@ -147,6 +147,11 @@ export async function streamMessage(request: Request): Promise<ApiResult> {
         if (delta.type === "text_delta") {
           block.text = `${(block.text as string) ?? ""}${delta.text}`;
           request.onText?.(delta.text);
+        } else if (delta.type === "thinking_delta") {
+          // Reasoning blocks must be sent back whole on the next step.
+          block.thinking = `${(block.thinking as string) ?? ""}${delta.thinking}`;
+        } else if (delta.type === "signature_delta") {
+          block.signature = `${(block.signature as string) ?? ""}${delta.signature}`;
         } else if (delta.type === "input_json_delta") {
           block._json = `${block._json ?? ""}${delta.partial_json}`;
         }
