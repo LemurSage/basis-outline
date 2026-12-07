@@ -14,6 +14,7 @@ import type { Context } from "@server/types";
 import { RateLimiterStrategy } from "@server/utils/RateLimiter";
 import { isConfigured } from "../anthropic";
 import pluginEnv from "../env";
+import { importOnStartup } from "../importer";
 import * as insights from "../insights";
 import { handleMcp } from "../mcp";
 import { getRun, startRun, type Run } from "../runner";
@@ -23,6 +24,7 @@ import * as T from "./schema";
 const router = new Router();
 
 void store.releaseStaleThreads().catch(() => undefined);
+importOnStartup();
 
 function requireInsights(user: User) {
   if (!insights.canSeeInsights(user)) {

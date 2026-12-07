@@ -42,6 +42,15 @@ class AskBasisPluginEnvironment extends Environment {
   @IsOptional()
   public ASK_BASIS_INSIGHTS_EMAILS =
     this.toOptionalString(environment.ASK_BASIS_INSIGHTS_EMAILS) ?? "";
+
+  /**
+   * Connection string of the old standalone basis-chat database. While set,
+   * its chats and Insights history are copied in at start-up.
+   */
+  @IsOptional()
+  public ASK_BASIS_IMPORT_DATABASE_URL = this.toOptionalString(
+    environment.ASK_BASIS_IMPORT_DATABASE_URL
+  );
 }
 
 export default new AskBasisPluginEnvironment();

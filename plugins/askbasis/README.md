@@ -25,11 +25,10 @@ Those two edits are the only places a sync with upstream Outline can conflict.
 
 ## Moving data from the old standalone app
 
-```
-OLD_DATABASE_URL=… DATABASE_URL=… node plugins/askbasis/scripts/import-basis-chat.mjs --dry-run
-```
-
-Drop `--dry-run` to copy. It only reads the old database and can be re-run.
+Set `ASK_BASIS_IMPORT_DATABASE_URL` to the old basis-chat database. At
+start-up its chats, feedback and Insights history are copied in (see
+`server/importer.ts`). It only reads the old database and skips rows already
+copied. Remove the variable once the log shows the import finished.
 
 ## Tests
 
