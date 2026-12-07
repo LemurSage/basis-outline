@@ -8,6 +8,7 @@ import { yDocToProsemirrorJSON } from "y-prosemirror";
 import * as Y from "yjs";
 import {
   CollectionPermission,
+  CommentingAccess,
   DocumentPermission,
   ExportContentType,
   FileOperationFormat,
@@ -53,6 +54,7 @@ import {
   buildTeam,
   buildGroup,
   buildAdmin,
+  buildPersonalCollection,
   buildTemplate,
   buildAttachment,
   buildSubdomain,
@@ -1485,6 +1487,51 @@ describe("#documents.list", () => {
     expect(body.data[0].id).toEqual(anotherDoc.id);
   });
 
+  it("should filter backlinks by collectionId", async () => {
+    const user = await buildUser();
+    const document = await buildDocument({
+      userId: user.id,
+      teamId: user.teamId,
+    });
+    const collection = await buildCollection({
+      userId: user.id,
+      teamId: user.teamId,
+    });
+    const otherCollection = await buildCollection({
+      userId: user.id,
+      teamId: user.teamId,
+    });
+    const inCollection = await buildDocument({
+      userId: user.id,
+      teamId: user.teamId,
+      collectionId: collection.id,
+    });
+    const inOtherCollection = await buildDocument({
+      userId: user.id,
+      teamId: user.teamId,
+      collectionId: otherCollection.id,
+    });
+    await Relationship.bulkCreate(
+      [inCollection, inOtherCollection].map((source) => ({
+        reverseDocumentId: source.id,
+        type: RelationshipType.Backlink,
+        documentId: document.id,
+        userId: user.id,
+      }))
+    );
+    const res = await server.post("/api/documents.list", user, {
+      body: {
+        backlinkDocumentId: document.id,
+        collectionId: collection.id,
+      },
+    });
+    const body = await res.json();
+    expect(res.status).toEqual(200);
+    expect(body.data.map((doc: { id: string }) => doc.id)).toEqual([
+      inCollection.id,
+    ]);
+  });
+
   describe("filter DSL", () => {
     it("should match a simple contains leaf case-insensitively", async () => {
       const user = await buildUser();
@@ -2333,17 +2380,18 @@ describe("#documents.list", () => {
         userId: otherUser.id,
         collectionId: privateCollection.id,
       });
-      const child = await buildDocument({
-        teamId: viewer.teamId,
-        userId: otherUser.id,
-        collectionId: privateCollection.id,
-        parentDocumentId: parent.id,
-      });
       await UserMembership.create({
         createdById: otherUser.id,
         documentId: parent.id,
         userId: viewer.id,
         permission: DocumentPermission.Read,
+      });
+      // Made after the membership, so the viewer has no membership on it.
+      const child = await buildDocument({
+        teamId: viewer.teamId,
+        userId: otherUser.id,
+        collectionId: privateCollection.id,
+        parentDocumentId: parent.id,
       });
       const ownCollection = await buildCollection({
         teamId: viewer.teamId,
@@ -6716,6 +6764,12 @@ describe("#documents.import", () => {
       collectionId: collection.id,
       parentDocumentId: parentDocument.id,
     });
+    // Publishing copies the parent memberships, the factory does not.
+    await UserMembership.copy(
+      { documentId: parentDocument.id },
+      childDocument,
+      {}
+    );
 
     vi.spyOn(FileStorage, "store").mockResolvedValue(
       undefined as unknown as string
@@ -9905,6 +9959,23 @@ describe("#documents.duplicate", () => {
     expect(res.status).toEqual(403);
   });
 
+  it("should fail with status 403 when copying comments and commenting is disabled", async () => {
+    const team = await buildTeam();
+    team.setPreference(TeamPreference.Commenting, CommentingAccess.None);
+    await team.save();
+    const user = await buildUser({ teamId: team.id });
+    const document = await buildDocument({
+      userId: user.id,
+      teamId: user.teamId,
+    });
+
+    const res = await server.post("/api/documents.duplicate", user, {
+      body: { id: document.id, comments: true },
+    });
+
+    expect(res.status).toEqual(403);
+  });
+
   it("should duplicate a document with fullWidth property", async () => {
     const user = await buildUser();
     const document = await buildDocument({
@@ -10284,6 +10355,30 @@ describe("#documents.empty_trash", () => {
     expect(res.status).toEqual(200);
     expect(schedule).toHaveBeenCalledWith({
       documentIds: [otherDocument.id],
+    });
+  });
+  it("should not delete trashed documents in another user's personal collection", async () => {
+    const admin = await buildAdmin();
+    const owner = await buildUser({ teamId: admin.teamId });
+    const personal = await buildPersonalCollection(owner);
+    const document = await buildDocument({
+      userId: owner.id,
+      teamId: admin.teamId,
+      collectionId: personal.id,
+    });
+    await UserMembership.create({
+      createdById: owner.id,
+      documentId: document.id,
+      userId: admin.id,
+      permission: DocumentPermission.Read,
+    });
+    await withContext(owner, (ctx) => document.destroyWithCtx(ctx));
+    const schedule = vi.spyOn(EmptyTrashTask.prototype, "schedule");
+
+    const res = await server.post("/api/documents.empty_trash", admin);
+    expect(res.status).toEqual(200);
+    expect(schedule.mock.calls.flat()).not.toContainEqual({
+      documentIds: expect.arrayContaining([document.id]),
     });
   });
 });

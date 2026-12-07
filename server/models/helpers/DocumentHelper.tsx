@@ -171,6 +171,30 @@ export class DocumentHelper {
   }
 
   /**
+   * Returns collaborative state for a document that has no edit history. The
+   * content is read from the state, a document without state is converted as
+   * in `toState`.
+   *
+   * @param document The document to flatten
+   * @returns The flattened collaborative state
+   */
+  static flatten(document: Document): Buffer {
+    if (!document.state) {
+      return Buffer.from(DocumentHelper.toState(document));
+    }
+
+    const ydoc = new Y.Doc();
+    try {
+      Y.applyUpdate(ydoc, document.state);
+      return ProsemirrorHelper.flatten(
+        Node.fromJSON(schema, yDocToProsemirrorJSON(ydoc, "default")).toJSON()
+      );
+    } finally {
+      ydoc.destroy();
+    }
+  }
+
+  /**
    * Returns the document as a plain JSON object. This method uses the derived content if available
    * then the collaborative state, otherwise it falls back to Markdown.
    *
@@ -478,13 +502,20 @@ export class DocumentHelper {
 
   /**
    * Returns the document or collection as static HTML with its title. The
-   * output is rendered from the schema without node components or styles.
+   * output is rendered from the schema without node components or styles, and
+   * comment marks are removed because it is shown on public shares.
    *
    * @param model The document or collection to convert.
    * @returns The title and content as a HTML string.
    */
   static async toStaticHTML(model: Document | Collection) {
-    return ProsemirrorHelper.toStaticHTML(DocumentHelper.toProsemirror(model), {
+    const node = Node.fromJSON(
+      schema,
+      ProsemirrorHelper.removeMarks(DocumentHelper.toProsemirror(model), [
+        "comment",
+      ])
+    );
+    return ProsemirrorHelper.toStaticHTML(node, {
       title: model instanceof Collection ? model.name : model.title,
       headingPrefix:
         model instanceof Document
