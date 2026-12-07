@@ -14,6 +14,7 @@ import SkipNavContent from "~/components/SkipNavContent";
 import SkipNavLink from "~/components/SkipNavLink";
 import env from "~/env";
 import useStores from "~/hooks/useStores";
+import { useAskBasisSheet } from "plugins/askbasis/client/slot";
 
 type Props = {
   /** Main content to render in the layout. */
@@ -38,7 +39,10 @@ function Layout({
   const showSidebar = !!sidebar && !ui.sidebarHidden;
   const sidebarCollapsed =
     !showSidebar || (ui.sidebarIsClosed && sidebarCanCollapse);
-  const sidebarRight = useRightSidebarContent();
+  // Ask Basis takes the right-hand panel while it is open.
+  const askBasisSheet = useAskBasisSheet();
+  const sceneSidebarRight = useRightSidebarContent();
+  const sidebarRight = askBasisSheet ?? sceneSidebarRight;
 
   return (
     <FallbackPageTitle title={title ? title : env.APP_NAME}>

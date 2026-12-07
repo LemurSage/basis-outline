@@ -29,6 +29,7 @@ import DraggableSection, {
   normalizeSidebarSectionOrder,
 } from "./components/DraggableSection";
 import { DraftsLink } from "./components/DraftsLink";
+import AskBasisLink from "plugins/askbasis/client/components/AskBasisLink";
 import DragPlaceholder from "./components/DragPlaceholder";
 import { DismissableSidebarAction } from "./components/DismissableSidebarAction";
 import HistoryNavigation from "./components/HistoryNavigation";
@@ -134,6 +135,7 @@ function AppSidebar() {
               onClickIntent={Scenes.Search.preload}
             />
             {can.createDocument && <DraftsLink />}
+            <AskBasisLink />
           </Section>
         </Overflow>
         <Scrollable flex shadow ref={setScrollArea}>

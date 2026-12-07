@@ -1,0 +1,6 @@
+{
+  "id": "askbasis",
+  "name": "Ask Basis",
+  "priority": 60,
+  "description": "A chat assistant in a side sheet that answers from the wiki."
+}
