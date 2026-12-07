@@ -199,9 +199,11 @@ async function read(
 
 async function browse(ctx: ToolContext, input: { collectionId?: string }) {
   const { user } = ctx;
+  // oxlint-disable-next-line access/no-direct-collection-ids -- the ids are needed to check the requested collection below
   const collectionIds = await user.collectionIds();
 
   if (!input.collectionId) {
+    // oxlint-disable-next-line access/no-unsafe-find -- limited to the user's own readable collection ids
     const collections = await Collection.findAll({
       where: { id: collectionIds, teamId: user.teamId },
       order: [["name", "ASC"]],
@@ -225,7 +227,8 @@ async function browse(ctx: ToolContext, input: { collectionId?: string }) {
       `${"  ".repeat(depth)}- ${node.title} (id: ${node.id})`,
       ...flat(node.children ?? [], depth + 1),
     ]);
-  return { tree: flat(collection?.documentStructure ?? []).join("\n") };
+  const structure = collection ? await collection.structureFor(user) : [];
+  return { tree: flat(structure).join("\n") };
 }
 
 /** Runs one tool call and returns what goes back to the model. */

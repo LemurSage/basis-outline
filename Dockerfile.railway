@@ -3,7 +3,7 @@
 # instead of pulling the prebuilt outlinewiki/outline-base image from Docker Hub.
 # Stage 1 = Dockerfile.base (dependencies + yarn build), stage 2 = Dockerfile runner.
 ARG APP_PATH=/opt/outline
-FROM node:26.13.1 AS base
+FROM node:26.14.0 AS base
 
 ARG APP_PATH
 WORKDIR $APP_PATH
@@ -28,7 +28,7 @@ RUN yarn workspaces focus --production && \
 ENV PORT=3000
 
 # ---
-FROM node:26.13.1-slim AS runner
+FROM node:26.14.0-slim AS runner
 
 LABEL org.opencontainers.image.source="https://github.com/outline/outline"
 
